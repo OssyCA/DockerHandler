@@ -19,6 +19,7 @@ try
     builder.Services.AddDockerController();
     builder.Services.AddOpenApi();
     builder.Services.AddApiForwardedHeaders();
+    builder.Services.AddSignalR();
 
     var app = builder.Build();
 

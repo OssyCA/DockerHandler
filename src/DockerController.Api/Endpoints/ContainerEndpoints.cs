@@ -58,7 +58,7 @@ public static class ContainerEndpoints
                 string id,
                 IContainerService containers,
                 CancellationToken cancellationToken) =>
-                (await containers.GetStats(id, cancellationToken)).ToHttpResult())
+                (await containers.GetStatsAsync(id, cancellationToken)).ToHttpResult())
             .WithSummary("Hämtar statistik för en container")
             .WithDescription("Svarar 404 om containern inte finns.");
 

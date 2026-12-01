@@ -105,7 +105,7 @@ public sealed class ContainerService(
             : Result.Success();
     }
 
-    public async Task<Result<ContainerStats>> GetStats(string idOrName, CancellationToken cancellationToken)
+    public async Task<Result<ContainerStats>> GetStatsAsync(string idOrName, CancellationToken cancellationToken)
     {
         var resolved = await ResolveAsync(idOrName, cancellationToken);
 
