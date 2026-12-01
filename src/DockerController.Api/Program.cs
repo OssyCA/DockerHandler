@@ -1,5 +1,6 @@
 using DockerController.Api.Endpoints;
 using DockerController.Api.Extensions;
+using DockerController.Api.Hubs;
 using DockerController.Docker.DependencyInjection;
 using Serilog;
 
@@ -19,6 +20,7 @@ try
     builder.Services.AddDockerController();
     builder.Services.AddOpenApi();
     builder.Services.AddApiForwardedHeaders();
+    builder.Services.AddSignalR();
 
     var app = builder.Build();
 
@@ -35,6 +37,7 @@ try
     app.MapContainerEndpoints();
     app.MapImageEndpoints();
     app.MapHealthEndpoints();
+    app.MapHub<MetricsHub>("/hubs/metrics");
 
     app.WarnOnEmptyDenylist();
 

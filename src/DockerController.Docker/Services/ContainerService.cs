@@ -105,6 +105,45 @@ public sealed class ContainerService(
             : Result.Success();
     }
 
+    public async Task<Result<ContainerStats>> GetStatsAsync(string idOrName, CancellationToken cancellationToken)
+    {
+        var resolved = await ResolveAsync(idOrName, cancellationToken);
+
+        if (!resolved.TryGetValue(out var inspection))
+        {
+            return Result<ContainerStats>.NotFound(NotFoundMessage);
+        }
+
+        var stats = await adapter.GetContainerStatsAsync(inspection.Details.Id, cancellationToken);
+
+        return stats is null
+            ? Result<ContainerStats>.NotFound(NotFoundMessage)
+            : Result<ContainerStats>.Success(stats);
+    }
+
+    public async Task<IReadOnlyList<ContainerStatsSummary>> ListManagedStatsAsync(CancellationToken cancellationToken)
+    {
+        var running = new List<ContainerSummary>();
+
+        await foreach (var container in ListManagedAsync(cancellationToken))
+        {
+            if (container.State == ContainerState.Running)
+            {
+                running.Add(container);
+            }
+        }
+
+        var measured = await Task.WhenAll(running.Select(async container =>
+            (Container: container, Stats: await adapter.GetContainerStatsAsync(container.Id, cancellationToken))));
+
+        return
+        [
+            .. measured
+                .Where(entry => entry.Stats is not null)
+                .Select(entry => new ContainerStatsSummary(entry.Container.Id, entry.Container.Name, entry.Stats!)),
+        ];
+    }
+
     private async Task<Result<ContainerInspection>> ResolveAsync(
         string idOrName,
         CancellationToken cancellationToken)

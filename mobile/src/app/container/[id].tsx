@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useCallback, useEffect, useState } from "react";
 import { useSettings } from "../../settings/store";
@@ -19,6 +19,7 @@ const labels: Record<ContainerAction, { idle: string; busy: string }> = {
 
 export default function Container() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const { apiKey, baseUrl } = useSettings();
   const [container, setContainer] = useState<ContainerDetails | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -93,6 +94,16 @@ export default function Container() {
           title={title("start")}
           onPress={act("start")}
           disabled={!canStart}
+        />
+        <ActionButton
+          title="Stats"
+          onPress={() =>
+            router.push({
+              pathname: "/stats/[id]",
+              params: { id: container.id, name: container.name },
+            })
+          }
+          disabled={!running}
         />
       </View>
     </View>

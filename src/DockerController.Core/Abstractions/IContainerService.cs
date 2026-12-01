@@ -14,4 +14,8 @@ public interface IContainerService
     Task<Result> StopAsync(string idOrName, int? timeoutSeconds, CancellationToken cancellationToken);
 
     Task<Result> RestartAsync(string idOrName, CancellationToken cancellationToken);
+
+    Task<Result<ContainerStats>> GetStatsAsync(string idOrName, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ContainerStatsSummary>> ListManagedStatsAsync(CancellationToken cancellationToken);
 }

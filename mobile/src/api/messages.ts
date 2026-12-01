@@ -5,6 +5,26 @@ export type Problem = {
   remedy: "settings" | "retry" | null;
 };
 
+export function describeHubConnect(err: unknown): Problem {
+  if (err instanceof Error && err.message.includes("Status code '401'")) {
+    return { message: "Nyckeln godtas inte.", remedy: "settings" };
+  }
+
+  return { message: "Ingen kontakt med servern.", remedy: "retry" };
+}
+
+export function describeHubStream(err: Error): Problem | null {
+  if (!err.message.includes("on the server")) {
+    return null;
+  }
+
+  const [, reason] = err.message.split("HubException: ");
+
+  return reason
+    ? { message: reason, remedy: "retry" }
+    : { message: "Servern kunde inte hämta stats.", remedy: "retry" };
+}
+
 export function describe(err: unknown): Problem {
   if (err instanceof NetworkError) {
     return { message: err.message, remedy: "retry" };

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using Docker.DotNet.Models;
+using DockerController.Core.Abstractions;
 using DockerController.Core.Models;
 using DockerController.Core.Security;
 
@@ -77,6 +78,47 @@ internal static class DockerModelMapper
         "dead" => ContainerState.Dead,
         _ => ContainerState.Unknown,
     };
+
+    public static ContainerStats ToContainerStats(ContainerStatsResponse? response) =>
+        new(
+            CpuPercent(response?.CPUStats, response?.PreCPUStats),
+            MemoryUsage(response?.MemoryStats),
+            response?.MemoryStats?.Limit ?? 0);
+
+    private static double CpuPercent(CPUStats? current, CPUStats? previous)
+    {
+        if (current is not { CPUUsage: { } currentUsage, SystemUsage: { } currentSystem }
+            || previous is not { CPUUsage: { } previousUsage, SystemUsage: { } previousSystem and > 0 })
+        {
+            return 0;
+        }
+
+        var cpuCount = current.OnlineCPUs is > 0
+            ? (double)current.OnlineCPUs
+            : currentUsage.PercpuUsage?.Count ?? 0;
+        var cpuDelta = (double)currentUsage.TotalUsage - previousUsage.TotalUsage;
+        var systemDelta = (double)currentSystem - previousSystem;
+
+        return cpuDelta > 0 && systemDelta > 0
+            ? cpuDelta / systemDelta * cpuCount * 100
+            : 0;
+    }
+
+    private static ulong MemoryUsage(MemoryStats? memory)
+    {
+        if (memory?.Usage is not { } usage)
+        {
+            return 0;
+        }
+
+        var cache = memory.Stats is null
+            ? 0
+            : memory.Stats.TryGetValue("inactive_file", out var inactive)
+                ? inactive
+                : memory.Stats.TryGetValue("total_inactive_file", out var totalInactive) ? totalInactive : 0;
+
+        return cache < usage ? usage - cache : usage;
+    }
 
     private static IReadOnlyDictionary<string, string> ToLabels(IDictionary<string, string>? labels) =>
         labels is null ? ReadOnlyDictionary<string, string>.Empty : labels.AsReadOnly();
