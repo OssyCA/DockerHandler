@@ -47,3 +47,15 @@ export type ContainerDetails = ContainerSummary & {
   networks: string[];
   labels: Record<string, string>;
 };
+
+export type ContainerStats = {
+  cpuPercent: number;
+  memoryUsageBytes: number;
+  memoryLimitBytes: number;
+};
+
+export type ContainerStatsSummary = {
+  id: string;
+  name: string;
+  stats: ContainerStats;
+};

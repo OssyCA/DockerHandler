@@ -121,6 +121,29 @@ public sealed class ContainerService(
             : Result<ContainerStats>.Success(stats);
     }
 
+    public async Task<IReadOnlyList<ContainerStatsSummary>> ListManagedStatsAsync(CancellationToken cancellationToken)
+    {
+        var running = new List<ContainerSummary>();
+
+        await foreach (var container in ListManagedAsync(cancellationToken))
+        {
+            if (container.State == ContainerState.Running)
+            {
+                running.Add(container);
+            }
+        }
+
+        var measured = await Task.WhenAll(running.Select(async container =>
+            (Container: container, Stats: await adapter.GetContainerStatsAsync(container.Id, cancellationToken))));
+
+        return
+        [
+            .. measured
+                .Where(entry => entry.Stats is not null)
+                .Select(entry => new ContainerStatsSummary(entry.Container.Id, entry.Container.Name, entry.Stats!)),
+        ];
+    }
+
     private async Task<Result<ContainerInspection>> ResolveAsync(
         string idOrName,
         CancellationToken cancellationToken)

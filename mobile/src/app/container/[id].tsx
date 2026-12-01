@@ -97,7 +97,12 @@ export default function Container() {
         />
         <ActionButton
           title="Stats"
-          onPress={() => router.push(`/stats/${container.id}`)}
+          onPress={() =>
+            router.push({
+              pathname: "/stats/[id]",
+              params: { id: container.id, name: container.name },
+            })
+          }
           disabled={!running}
         />
       </View>
