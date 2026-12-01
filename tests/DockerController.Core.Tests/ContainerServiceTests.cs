@@ -230,5 +230,8 @@ public class ContainerServiceTests
 
         public Task<DaemonHealth> CheckDaemonAsync(CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task<ContainerStats?> GetContainerStatsAsync(string id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 }

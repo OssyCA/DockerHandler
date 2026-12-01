@@ -28,5 +28,5 @@ public interface IDockerClientAdapter
 
     Task<DaemonHealth> CheckDaemonAsync(CancellationToken cancellationToken);
 
-    Task<ContainerStats?> GetContainerStatsAsync(string id, CancellationToken cancellationToken);  
+    Task<ContainerStats?> GetContainerStatsAsync(string id, CancellationToken cancellationToken);
 }

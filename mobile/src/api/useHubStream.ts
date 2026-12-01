@@ -1,4 +1,4 @@
-import { HubConnectionBuilder } from "@microsoft/signalr";
+import { HubConnectionBuilder, HubConnectionState } from "@microsoft/signalr";
 import { useEffect, useState } from "react";
 import { useSettings } from "../settings/store";
 import { describeHubConnect, describeHubStream, type Problem } from "./messages";
@@ -27,6 +27,7 @@ export function useHubStream<T>(method: string, arg?: string, enabled = true) {
       .withUrl(`${baseUrl}/hubs/metrics`, { headers: { "X-Api-Key": apiKey } })
       .withAutomaticReconnect()
       .build();
+    let stopped = false;
 
     function subscribe() {
       const args = arg === undefined ? [] : [arg];
@@ -40,6 +41,8 @@ export function useHubStream<T>(method: string, arg?: string, enabled = true) {
           const failure = describeHubStream(err);
           if (failure) {
             setProblem(failure);
+          } else if (!stopped && connection.state === HubConnectionState.Connected) {
+            setProblem({ message: "Strömmen avbröts.", remedy: "retry" });
           }
         },
         complete: () => {},
@@ -51,8 +54,8 @@ export function useHubStream<T>(method: string, arg?: string, enabled = true) {
       setProblem(null);
       subscribe();
     });
-    connection.onclose((err) => {
-      if (err) {
+    connection.onclose(() => {
+      if (!stopped) {
         setProblem({ message: "Tappade kontakten med servern.", remedy: "retry" });
       }
     });
@@ -69,6 +72,7 @@ export function useHubStream<T>(method: string, arg?: string, enabled = true) {
     connect();
 
     return () => {
+      stopped = true;
       connection.stop();
       setStatus("connecting");
     };

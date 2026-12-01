@@ -142,26 +142,29 @@ public sealed class DockerClientAdapter(
 
     public async Task<ContainerStats?> GetContainerStatsAsync(string id, CancellationToken cancellationToken)
     {
-        var container = await InspectContainerAsync(id, cancellationToken);
+        var progress = new LatestReport<ContainerStatsResponse>();
 
-        if (container is null)
+        try
+        {
+            await ExecuteAsync(
+                () => client.Containers.GetContainerStatsAsync(id, new ContainerStatsParameters { Stream = false }, progress, cancellationToken),
+                cancellationToken);
+        }
+        catch (DockerContainerNotFoundException)
         {
             return null;
         }
 
-        ContainerStatsResponse? response = null;
+        return progress.Value is { } response
+            ? MapResponse(() => DockerModelMapper.ToContainerStats(response))
+            : null;
+    }
 
-        var progress = new Progress<ContainerStatsResponse>(stats =>
-        {
-            response = stats;
-        });
+    private sealed class LatestReport<T> : IProgress<T>
+    {
+        public T? Value { get; private set; }
 
-        await ExecuteAsync(
-            () => client.Containers.GetContainerStatsAsync(id, new ContainerStatsParameters { Stream = false }, progress, cancellationToken),
-            cancellationToken);
-
-
-        return MapResponse(() => DockerModelMapper.ToContainerStats(response));
+        public void Report(T value) => Value = value;
     }
 
     private async Task<DateTimeOffset?> ReadStartedAtAsync(

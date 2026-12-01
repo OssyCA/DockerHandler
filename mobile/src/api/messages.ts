@@ -21,7 +21,7 @@ export function describeHubStream(err: Error): Problem | null {
   const [, reason] = err.message.split("HubException: ");
 
   return reason
-    ? { message: reason, remedy: null }
+    ? { message: reason, remedy: "retry" }
     : { message: "Servern kunde inte hämta stats.", remedy: "retry" };
 }
 
