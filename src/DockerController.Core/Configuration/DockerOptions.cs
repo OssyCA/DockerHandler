@@ -26,7 +26,7 @@ public sealed class DockerOptions
     public int DefaultStopTimeoutSeconds { get; set; } = 10;
 
     [Range(1, 120)]
-    public int ConnectionTimeoutSeconds { get; set; } = 10;
+    public int ConnectionTimeoutSeconds { get; set; } = 30;
 
     public IReadOnlyList<string> Validate()
     {
@@ -39,6 +39,13 @@ public sealed class DockerOptions
         else if (!AllowedSchemes.Contains(uri.Scheme, StringComparer.OrdinalIgnoreCase))
         {
             errors.Add($"{nameof(Endpoint)} har schemat '{uri.Scheme}'. Tillåtna: {string.Join(", ", AllowedSchemes)}.");
+        }
+
+        if (ConnectionTimeoutSeconds <= DefaultStopTimeoutSeconds)
+        {
+            errors.Add(
+                $"{nameof(ConnectionTimeoutSeconds)} ({ConnectionTimeoutSeconds}) måste vara större än " +
+                $"{nameof(DefaultStopTimeoutSeconds)} ({DefaultStopTimeoutSeconds}), annars hinner restart inte bli klar.");
         }
 
         if (ManagedLabelKey.AsSpan().ContainsAny(' ', '='))

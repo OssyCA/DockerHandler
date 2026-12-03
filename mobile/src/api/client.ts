@@ -44,7 +44,7 @@ async function send(
   method: "GET" | "POST",
 ): Promise<Response> {
   const abortController = new AbortController();
-  const timeoutId = setTimeout(() => abortController.abort(), 10000);
+  const timeoutId = setTimeout(() => abortController.abort(), 35000);
   let response: Response;
 
   try {
@@ -58,7 +58,7 @@ async function send(
     });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
-      throw new NetworkError("Servern svarade inte inom tio sekunder.");
+      throw new NetworkError("Servern svarade inte inom 35 sekunder.");
     }
 
     throw new NetworkError("Ingen kontakt med servern.");
