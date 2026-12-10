@@ -3,12 +3,14 @@ param environmentName string = 'test'
 param adminUsername string = 'dcuser'
 param adminPublicKey string
 param vmSize string = 'Standard_B2ts_v2'
+param tags object
 
 var vmName = 'dc-${environmentName}'
 
 resource nsg 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
   name: '${vmName}-nsg'
   location: location
+  tags: tags
   properties: {
     securityRules: [
       {
@@ -57,6 +59,7 @@ resource nsg 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
 resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
   name: '${vmName}-vnet'
   location: location
+  tags: tags
   properties: {
     addressSpace: {
       addressPrefixes: [
@@ -64,15 +67,15 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
       ]
     }
     subnets: [
-        {
-          name: 'default'
-          properties: {
-            addressPrefix: '10.0.0.0/24'
-            networkSecurityGroup: {
-              id: nsg.id
-            }
+      {
+        name: 'default'
+        properties: {
+          addressPrefix: '10.0.0.0/24'
+          networkSecurityGroup: {
+            id: nsg.id
           }
         }
+      }
     ]
   }
 }
@@ -80,6 +83,7 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
 resource publicIP 'Microsoft.Network/publicIPAddresses@2024-05-01' = {
   name: '${vmName}-ip'
   location: location
+  tags: tags
   sku: {
     name: 'Standard'
   }
@@ -91,6 +95,7 @@ resource publicIP 'Microsoft.Network/publicIPAddresses@2024-05-01' = {
 resource nic 'Microsoft.Network/networkInterfaces@2024-05-01' = {
   name: '${vmName}-nic'
   location: location
+  tags: tags
   properties: {
     ipConfigurations: [
       {
@@ -112,6 +117,7 @@ resource nic 'Microsoft.Network/networkInterfaces@2024-05-01' = {
 resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = {
   name: vmName
   location: location
+  tags: tags
   properties: {
     hardwareProfile: {
       vmSize: vmSize
@@ -175,6 +181,7 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = {
 resource autoShutdown 'Microsoft.DevTestLab/schedules@2018-09-15' = {
   name: 'shutdown-computevm-${vmName}'
   location: location
+  tags: tags
   properties: {
     status: 'Enabled'
     taskType: 'ComputeVmShutdownTask'
@@ -188,3 +195,5 @@ resource autoShutdown 'Microsoft.DevTestLab/schedules@2018-09-15' = {
     }
   }
 }
+
+output publicIp string = publicIP.properties.ipAddress
