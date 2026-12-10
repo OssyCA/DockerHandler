@@ -1,9 +1,10 @@
 param location string = resourceGroup().location
-param vmName string = 'dc-test'
+param environmentName string = 'test'
 param adminUsername string = 'dcuser'
 param adminPublicKey string
-param vmSize string = 'Standard_B2ats_v2'
+param vmSize string = 'Standard_B2ts_v2'
 
+var vmName = 'dc-${environmentName}'
 
 resource nsg 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
   name: '${vmName}-nsg'
@@ -144,6 +145,7 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = {
           ]
         }
       }
+      customData: base64(loadTextContent('cloud-init.yml'))
     }
     networkProfile: {
       networkInterfaces: [
@@ -166,6 +168,23 @@ resource vm 'Microsoft.Compute/virtualMachines@2024-07-01' = {
       bootDiagnostics: {
         enabled: true
       }
+    }
+  }
+}
+
+resource autoShutdown 'Microsoft.DevTestLab/schedules@2018-09-15' = {
+  name: 'shutdown-computevm-${vmName}'
+  location: location
+  properties: {
+    status: 'Enabled'
+    taskType: 'ComputeVmShutdownTask'
+    dailyRecurrence: {
+      time: '2330'
+    }
+    timeZoneId: 'W. Europe Standard Time'
+    targetResourceId: vm.id
+    notificationSettings: {
+      status: 'Disabled'
     }
   }
 }

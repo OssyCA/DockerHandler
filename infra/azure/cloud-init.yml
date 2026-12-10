@@ -1,0 +1,11 @@
+#cloud-config
+
+runcmd:
+  - fallocate -l 2G /swapfile
+  - chmod 600 /swapfile
+  - mkswap /swapfile
+  - swapon /swapfile
+  - echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  - curl -fsSL https://get.docker.com | sh
+  - git clone https://github.com/OssyCA/DockerHandler.git /opt/dockerhandler
+  - cd /opt/dockerhandler && docker build -t dockerhandler .
