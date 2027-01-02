@@ -10,7 +10,7 @@ Built with .NET 10 minimal APIs, Caddy and Expo (React Native).
 mobile app  →  Caddy (HTTPS)  →  API (:8080)  →  socket-proxy (:2375)  →  /var/run/docker.sock
 ```
 
-Caddy is the only service with published ports (80 and 443) and obtains its TLS certificate automatically. The API is reachable only through Caddy on the default compose network. The API reaches Docker through a socket proxy on a separate internal network that Caddy is not attached to.
+Caddy runs as its own compose project, so one server can host several systems. It is the only service with published ports (80 and 443) and obtains its TLS certificates automatically. This project publishes no ports. Caddy reaches the API over a dedicated external network, `edge-dockcontain`. The API reaches Docker through a socket proxy on a separate internal network that Caddy is not attached to.
 
 | Path                                | Contents                                                         |
 | ----------------------------------- | ---------------------------------------------------------------- |
@@ -52,7 +52,6 @@ All configuration is passed as environment variables. A double underscore denote
 
 | Variable                            | Description                                                 |
 | ----------------------------------- | ----------------------------------------------------------- |
-| `DOMAIN`                            | Public hostname Caddy serves and requests a certificate for |
 | `Docker__Endpoint`                  | Docker API address. `tcp://socket-proxy:2375` in production |
 | `Docker__ManagedLabelKey`           | Label key a container must have to be managed               |
 | `Docker__ManagedLabelValue`         | Label value a container must have to be managed             |
@@ -65,13 +64,14 @@ To rotate a key, add `Auth__Keys__1__Id` and `Auth__Keys__1__Value`, restart, sw
 
 ## Deploying
 
-Requires Docker with the compose plugin and a DNS record pointing at the server.
+Requires Docker with the compose plugin, a DNS record pointing at the server and a reverse proxy attached to the `edge-dockcontain` network that forwards to `docker-controller:8080`.
 
 ```bash
 git clone https://github.com/OssyCA/DockerHandler.git
 cd DockerHandler
 cp .env.example .env
-# fill in DOMAIN and at least one API key
+# fill in at least one API key
+docker network create edge-dockcontain
 docker compose up -d --build
 ```
 
